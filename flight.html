@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Ixigo Flight Booking - Admin Panel</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css"/>
+<style>
+body { font-family:'Segoe UI',sans-serif; margin:0; padding:0; background: linear-gradient(135deg, #FFA500 0%, #FF7F50 100%); }
+header { background: #FF8C00; padding:15px; text-align:center; color:white; box-shadow:0 4px 10px rgba(0,0,0,0.2);}
+header img { height:40px; vertical-align:middle; }
+nav { background:#FF7F50; display:flex; justify-content:center; flex-wrap:wrap; box-shadow:0 2px 5px rgba(0,0,0,0.2);}
+nav button { background:none; border:none; color:white; padding:12px 20px; cursor:pointer; font-size:15px; font-weight:500; }
+nav button:hover { background:rgba(255,255,255,0.2); border-radius:6px; }
+.container { max-width:950px; margin:20px auto; background:white; padding:20px; border-radius:15px; box-shadow:0 5px 15px rgba(0,0,0,0.3); }
+h2 { color:#FF4500; }
+label { display:block; margin-top:10px; font-weight:bold; }
+input, select { width:100%; padding:8px; margin-top:5px; border:1px solid #ccc; border-radius:5px; }
+button { background:#FF8C00; color:white; border:none; padding:10px 20px; margin-top:15px; cursor:pointer; border-radius:8px; font-size:16px; }
+button:hover { background:#FF7F50; }
+.flight-card { border:1px solid #FFB347; border-radius:10px; padding:15px; margin-top:10px; display:flex; justify-content:space-between; align-items:center; background:linear-gradient(90deg, #FFE5B4, #FFD580); }
+.popup { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); justify-content:center; align-items:center; z-index:10; }
+.popup-content { background:#fff; padding:20px; border-radius:12px; width:500px; max-height:90vh; overflow-y:auto; box-shadow:0 5px 15px rgba(0,0,0,0.3); }
+.ticket { display:none; margin:20px auto; padding:20px; border-radius:12px; max-width:750px; background:linear-gradient(135deg,#FF8C00 40%,#FFA500 100%); color:white; position:relative; box-shadow:0 5px 15px rgba(0,0,0,0.3); }
+.ticket::before, .ticket::after { content:""; position:absolute; width:20px; height:20px; background:white; border-radius:50%; top:50%; transform:translateY(-50%); }
+.ticket::before { left:-12px; }
+.ticket::after { right:-12px; }
+.ticket-header { display:flex; justify-content:space-between; align-items:center; border-bottom:2px dashed white; padding-bottom:10px; margin-bottom:10px; }
+.ticket-header img { height:40px; }
+.ticket h3 { margin:0; color:#fff; }
+.ticket p { margin:6px 0; font-size:14px; }
+.passenger-box { background:rgba(255,140,0,0.1); border:1px solid rgba(255,165,0,0.5); padding:35px; margin:8px 0; border-radius:6px; }
+.download-btns { margin-top:15px; text-align:center; }
+.section { display:none; }
+.active { display:block; }
+.back-btn { background:#FF4500 !important; margin-top:15px; }
+
+.seat-map { display:grid; grid-template-columns: repeat(6, 50px); gap:8px; justify-content:center; margin-top:5px; }
+.seat { width:50px; height:50px; border-radius:6px; cursor:pointer; text-align:center; line-height:50px; font-weight:bold; }
+.seat.available { background:#FFD580; border:1px solid #FFA500; }
+.seat.aisle { background:#FFFACD; }
+.seat.window { border:2px solid #FF4500; background:#FFD700; }
+.seat.selected { background:#FF8C00; color:white; }
+.seat.booked { background:#FF4500; color:white; cursor:not-allowed; }
+
+.legend { display:flex; justify-content:center; gap:15px; margin-top:5px; }
+.legend div { display:flex; align-items:center; gap:5px; }
+.legend span { width:20px; height:20px; display:block; border-radius:4px; }
+.legend .window { background:#FFD700; border:2px solid #FF4500; }
+.legend .aisle { background:#FFFACD; }
+.legend .middle { background:#FFD580; border:1px solid #FFA500; }
+.legend .booked { background:#FF4500; }
+
+ /* Services Grid */
+  .services { margin-top:30px; }
+  .service-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:15px; }
+  .service-box { background:#fff3e0; border:1px solid #ffccbc; padding:20px; text-align:center;
+    border-radius:10px; cursor:pointer; transition:0.3s; font-weight:500; color:#e65100; }
+  .service-box:hover { background:#ffe0b2; transform:translateY(-3px); }
+  .service-box i { font-size:24px; margin-bottom:8px; color:#ff7043; display:block; }
+
+</style>
+</head>
+<body>
+
+<header>
+<img src="photo1..jpg" alt="Ixigo Logo">
+<span style="font-size:22px;font-weight:bold;margin-left:10px;"><font size="5">Ixigo Flight Booking</font></span>
+</header>
+
+<nav>
+<button onclick="showSection('home')"><font size="4"><b>Home</b></font></button>
+<button onclick="showSection('admin')"><font size="4"><b>All Bookings</b></font></button>
+</nav>
+
+<div class="container section active" id="home">
+<h2>Search Flights</h2>
+<label>From</label><input type="text" id="from" placeholder="Enter source">
+<label>To</label><input type="text" id="to" placeholder="Enter destination">
+<label>Departure Date</label><input type="date" id="departure">
+<label>Return Date (Optional)</label><input type="date" id="return">
+<label>Passengers</label><input type="number" id="passengers" min="1" value="1">
+<label>Class</label>
+<select id="class"><option>Economy</option><option>Business</option><option>First Class</option></select>
+<p align="center"><button onclick="searchFlights()">Search Flights</button></p>
+<div id="results"></div>
+
+<br>
+
+<!-- More Services -->
+  <div class="services">
+    <h2 align="center">More Services</h2>
+    <div class="service-grid">
+      <div class="service-box" onclick="showSection('support')"><i class="fa-solid fa-headset"></i>Customer Support</div>
+      <div class="service-box" onclick="showSection('tracker')"><i class="fa-solid fa-plane-departure"></i>Flight Tracker</div>
+      <div class="service-box" onclick="showSection('group')"><i class="fa-solid fa-users"></i>Group Booking</div>
+      <div class="service-box" onclick="showSection('insurance')"><i class="fa-solid fa-shield-halved"></i>Travel Insurance</div>
+      <div class="service-box" onclick="showSection('plans')"><i class="fa-solid fa-list-check"></i>Plan Options</div>
+    </div>
+  </div>
+</div>
+
+
+<!-- Other Service Pages -->
+<div class="container section" id="support"><h2  align="center">Customer Support</h2><p  align="center">24x7 support: Call 1800-111-222 or chat with us.</p><p align="center"><button onclick="showSection('home')">Back</button></p></div>
+<div class="container section" id="tracker"><h2  align="center">Flight Tracker</h2><p  align="center">Track live flights here (coming soon).</p><p align="center"><button onclick="showSection('home')">Back</button></p></div>
+<div class="container section" id="group"><h2  align="center">Group Booking</h2><p  align="center">Book for 10+ passengers with special discounts.</p><p align="center"><button onclick="showSection('home')">Back</button></p></div>
+<div class="container section" id="insurance"><h2  align="center">Travel Insurance</h2><p  align="center">Protect your trip with affordable travel insurance plans.</p><p align="center"><button onclick="showSection('home')">Back</button></p></div>
+<div class="container section" id="plans"><h2  align="center">Plan Options</h2><p  align="center">Flexible travel, premium comfort, and economy saver options.</p><p align="center"><button onclick="showSection('home')">Back</button></p></div>
+<br>
+<br>
+
+<div class="container section" id="admin">
+<h2>All Bookings</h2>
+<div id="adminBookings">No bookings yet.</div>
+<button class="back-btn" onclick="showSection('home')">Back</button>
+</div>
+
+<div class="popup" id="popup">
+<div class="popup-content">
+<h3>Enter Passenger Details & Select Seats</h3>
+<div id="passengerForms"></div>
+<p align="center"><button onclick="confirmBooking()">Confirm Booking</button></p>
+<p align="center"><button onclick="closePopup()">Cancel</button></p>
+</div>
+</div>
+
+<div class="ticket" id="ticket">
+<div class="ticket-header">
+<img src="photo1..jpg" alt="Ixigo Logo">
+<h3>e-Ticket</h3>
+</div>
+<div id="ticketContent"></div>
+<div class="download-btns">
+<button onclick="downloadPNG()">Download PNG</button>
+<button onclick="downloadPDF()">Download PDF</button>
+</div>
+</div>
+
+<script>
+let searchData={}, selectedFlight=null;
+const rows=5, cols=6;
+const bookedSeatsGlobal=[];
+const flights=[
+{airline:"IndiGo",time:"10:00 AM",price:4500},
+{airline:"Air India",time:"2:30 PM",price:6200},
+{airline:"SpiceJet",time:"6:45 PM",price:3800},
+{airline:"Alliance",time:"8:50 AM",price:3500},
+{airline:"IndiGo",time:"10:00 AM",price:4160},
+{airline:"Air India",time:"6:15 PM",price:4120},
+{airline:"Akasa Air",time:"1:25 PM",price:5950},
+{airline:"Air India",time:"1:10 PM",price:5280},
+{airline:"SpiceJet",time:"4:45 PM",price:2500},
+{airline:"IndiGo",time:"9:05 PM",price:7250},
+{airline:"SpiceJet",time:"10:45 AM",price:4700},
+{airline:"Air India",time:"3:30 PM",price:7566},
+{airline:"SpiceJet",time:"8:00 AM",price:7800},
+{airline:"IndiGo",time:"6:05 PM",price:7530},
+{airline:"Akasa Air",time:"7:15 AM",price:7780}];
+
+function showSection(id){
+  document.querySelectorAll(".section").forEach(sec=>sec.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  window.scrollTo(0,0);
+  if(id==="admin") loadAdminBookings();
+}
+
+function searchFlights(){
+  searchData={
+    from:document.getElementById("from").value,
+    to:document.getElementById("to").value,
+    departure:document.getElementById("departure").value,
+    ret:document.getElementById("return").value,
+    passengers:document.getElementById("passengers").value,
+    travelClass:document.getElementById("class").value
+  };
+  displayFlights(flights);
+}
+
+function displayFlights(flights){
+  const resultsDiv=document.getElementById("results");
+  resultsDiv.innerHTML="<h3>Available Flights</h3>";
+  flights.forEach((flight,index)=>{
+    resultsDiv.innerHTML+=`<div class="flight-card">
+      <div><strong>${searchData.from} → ${searchData.to}</strong><br>Airline: ${flight.airline}<br>Time: ${flight.time}<br>Date: ${searchData.departure}</div>
+      <div><strong>₹${flight.price}</strong><br><button onclick="openPopup(${index})">Book</button></div>
+    </div>`;
+  });
+}
+
+function openPopup(index){
+  selectedFlight=flights[index];
+  let passengerForms="";
+  for(let i=1;i<=parseInt(searchData.passengers);i++){
+    passengerForms+=`<div class="passenger-box">
+      <h4><font size="4">Passenger ${i}</font></h4>
+      <input type="text" id="name${i}" placeholder="Full Name">
+      <input type="number" id="age${i}" placeholder="Age" min="0">
+      <select id="gender${i}"><option value="">Select Gender</option><option>Male</option><option>Female</option><option>Other</option></select>
+      <input type="email" id="email${i}" placeholder="Email">
+      <input type="tel" id="phone${i}" placeholder="Phone">
+      <br>
+      <br>
+      <div class="legend">
+        <div><span class="window"></span>Window (+₹200)</div>
+        <div><span class="aisle"></span>Aisle</div>
+        <div><span class="middle"></span>Middle</div>
+        <div><span class="booked"></span>Booked</div>
+      </div>
+      <br>
+      <label><font size="4">Select Seat:</font></label>
+      <br>
+      <div class="seat-map" id="seatMap${i}"></div>
+    </div>`;
+  }
+  document.getElementById("passengerForms").innerHTML=passengerForms;
+
+  for(let p=1;p<=parseInt(searchData.passengers);p++){
+    const seatMapDiv=document.getElementById("seatMap"+p);
+    for(let r=1;r<=rows;r++){
+      for(let c=1;c<=cols;c++){
+        const seat=document.createElement("div");
+        seat.classList.add("seat","available");
+        seat.dataset.passenger=p;
+        seat.dataset.row=r;
+        seat.dataset.col=c;
+        if(c===1 || c===cols) seat.classList.add("window");
+        else if(c===2 || c===cols-1) seat.classList.add("aisle");
+        else seat.classList.add("middle");
+        seat.innerText=`${String.fromCharCode(64+r)}${c}`;
+        if(bookedSeatsGlobal.includes(seat.innerText)) seat.classList.replace("available","booked");
+        seat.addEventListener("click",()=>selectSeat(seat));
+        seatMapDiv.appendChild(seat);
+      }
+    }
+  }
+  document.getElementById("popup").style.display="flex";
+}
+
+function selectSeat(seat){
+  if(seat.classList.contains("booked")) return;
+  const passenger=seat.dataset.passenger;
+  const seatMap=document.getElementById("seatMap"+passenger);
+  seatMap.querySelectorAll(".seat.selected").forEach(s=>s.classList.remove("selected"));
+  seat.classList.add("selected");
+}
+
+function closePopup(){document.getElementById("popup").style.display="none";}
+
+function confirmBooking(){
+  let passengersData=[],extraCharge=0;
+  for(let i=1;i<=parseInt(searchData.passengers);i++){
+    const name=document.getElementById("name"+i).value;
+    const age=document.getElementById("age"+i).value;
+    const gender=document.getElementById("gender"+i).value;
+    const email=document.getElementById("email"+i).value;
+    const phone=document.getElementById("phone"+i).value;
+    const seatDiv=document.querySelector("#seatMap"+i+" .seat.selected");
+    if(!name||!age||!gender||!email||!phone||!seatDiv){alert("Fill all details and select seat!"); return;}
+    const seat=seatDiv.innerText;
+    if(seatDiv.classList.contains("window")) extraCharge+=200;
+    passengersData.push({name,age,gender,email,phone,seat});
+    seatDiv.classList.replace("available","booked");
+    bookedSeatsGlobal.push(seat);
+  }
+  const total=selectedFlight.price*parseInt(searchData.passengers)+extraCharge;
+  const booking={flight:selectedFlight,passengers:passengersData,searchData,total};
+  let storedBookings=JSON.parse(localStorage.getItem("bookings")||"[]");
+  storedBookings.push(booking);
+  localStorage.setItem("bookings",JSON.stringify(storedBookings));
+
+  let passengerList="";
+  passengersData.forEach((p,idx)=>{
+    passengerList+=`<div class="passenger-box"><strong>Passenger ${idx+1}:</strong> ${p.name} (${p.gender}, Age: ${p.age})<br>Email: ${p.email}, Phone: ${p.phone}<br>Seat: ${p.seat}</div>`;
+  });
+  document.getElementById("ticketContent").innerHTML=`${passengerList}
+    <p><strong>Flight:</strong> ${selectedFlight.airline}</p>
+    <p><strong>Route:</strong> ${searchData.from} → ${searchData.to}</p>
+    <p><strong>Date:</strong> ${searchData.departure} ${searchData.ret?`| Return: ${searchData.ret}`:""}</p>
+    <p><strong>Time:</strong> ${selectedFlight.time}</p>
+    <p><strong>Class:</strong> ${searchData.travelClass}</p>
+    <p><strong>Total Price:</strong> ₹${total}</p>`;
+  closePopup();
+  document.getElementById("ticket").style.display="block";
+}
+
+function loadAdminBookings(){
+  const adminDiv=document.getElementById("adminBookings");
+  let storedBookings=JSON.parse(localStorage.getItem("bookings")||"[]");
+  if(!storedBookings.length){adminDiv.innerHTML="No bookings yet."; return;}
+  adminDiv.innerHTML="";
+  storedBookings.forEach((b,idx)=>{
+    let passengersHTML="";
+    b.passengers.forEach((p,i)=>{passengersHTML+=`<div class="passenger-box"><strong>Passenger ${i+1}:</strong> ${p.name} (${p.gender}, Age: ${p.age})<br>Email: ${p.email}, Phone: ${p.phone}<br>Seat: ${p.seat}</div>`;});
+    adminDiv.innerHTML+=`<div class="flight-card">
+      <div>${passengersHTML}<p><strong>Flight:</strong> ${b.flight.airline}</p>
+      <p><strong>Route:</strong> ${b.searchData.from} → ${b.searchData.to}</p>
+      <p><strong>Date:</strong> ${b.searchData.departure}</p>
+      <p><strong>Total Price:</strong> ₹${b.total}</p></div>
+    </div>`;
+  });
+}
+
+async function downloadPNG(){
+  const ticket=document.getElementById("ticket");
+  const canvas=await html2canvas(ticket);
+  const link=document.createElement("a");
+  link.download="ixigo-ticket.png";
+  link.href=canvas.toDataURL();
+  link.click();
+}
+
+async function downloadPDF(){
+  const { jsPDF }=window.jspdf;
+  const ticket=document.getElementById("ticket");
+  const canvas=await html2canvas(ticket);
+  const imgData=canvas.toDataURL("image/png");
+  const pdf=new jsPDF("p","mm","a4");
+  const imgProps=pdf.getImageProperties(imgData);
+  const pdfWidth=pdf.internal.pageSize.getWidth();
+  const pdfHeight=(imgProps.height*pdfWidth)/imgProps.width;
+  pdf.addImage(imgData,"PNG",0,0,pdfWidth,pdfHeight);
+  pdf.save("ixigo-ticket.pdf");
+}
+</script>
+</body>
+</html>

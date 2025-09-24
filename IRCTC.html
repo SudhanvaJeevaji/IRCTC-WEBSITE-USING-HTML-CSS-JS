@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IRCTC - Demo</title>
+<style>
+body { margin:0; font-family:"Segoe UI",Arial,sans-serif; background:#f4f6f9; color:#333; }
+header { background:linear-gradient(to right,#003366,#00509e); color:white; padding:15px 20px; display:flex; align-items:center; }
+header img { height:50px; margin-right:15px; }
+nav { background:#004080; display:flex; justify-content:center; padding:10px; }
+nav a { color:white; text-decoration:none; margin:0 20px; font-weight:500; }
+nav a:hover { text-decoration:underline; }
+.banner { background:url("https://upload.wikimedia.org/wikipedia/commons/5/5d/Indian_Railways_train.jpg") no-repeat center/cover; height:200px; display:flex; align-items:center; justify-content:center; color:white; font-size:28px; font-weight:bold; text-shadow:2px 2px 5px black; }
+.main { display:grid; grid-template-columns:2fr 1fr; gap:20px; max-width:1200px; margin:30px auto; padding:0 15px; }
+.card { background:white; padding:20px; border-radius:10px; box-shadow:0 4px 10px rgba(0,0,0,0.1); }
+h2 { margin-bottom:15px; color:#004080; }
+form { display:grid; gap:15px; }
+label { font-weight:bold; }
+input, select, button { padding:10px; font-size:16px; border:1px solid #ccc; border-radius:5px; }
+button { background:#00509e; color:white; border:none; cursor:pointer; transition:0.3s; }
+button:hover { background:#003366; }
+.result { margin-top:20px; padding:15px; background:#eaf4ff; border:1px solid #99c2ff; border-radius:5px; display:none; }
+table { width:100%; border-collapse:collapse; margin-top:15px; }
+th, td { border:1px solid #ccc; padding:10px; text-align:center; }
+th { background:#00509e; color:white; }
+.available { color:green; font-weight:bold; }
+.rac { color:orange; font-weight:bold; }
+.waiting { color:red; font-weight:bold; }
+.offers ul { list-style:none; padding:0; }
+.offers li { background:#f0f8ff; margin:10px 0; padding:12px; border-radius:5px; border-left:5px solid #00509e; }
+footer { background:#002244; color:white; text-align:center; padding:15px; margin-top:30px; }
+footer a { color:#99ccff; margin:0 10px; text-decoration:none; }
+footer a:hover { text-decoration:underline; }
+#ticket { background:white; padding:20px; border:2px solid #00509e; border-radius:10px; margin-top:20px; font-size:15px; }
+#ticket h3 { text-align:center; color:#003366; margin-bottom:15px; }
+#ticket table { width:100%; border:1px solid #666; border-collapse:collapse; margin:10px 0; }
+#ticket th, #ticket td { border:1px solid #666; padding:8px; text-align:left; }
+.ticket-actions { margin-top:15px; text-align:center; }
+.ticket-actions button { margin:5px; }
+
+ #mapContainer { display:flex; align-items:center; margin-top:20px; }
+  .station { width:25px; height:25px; border-radius:50%; background:#ccc; margin:0 5px; position:relative; }
+  .station-label { position:absolute; top:30px; font-size:12px; white-space:nowrap; }
+  .route { height:4px; flex:1; background:#999; }
+
+
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+</head>
+<body>
+
+<header>
+<img src="photo.jpg" alt="Logo">
+<h1>IRCTC - Demo</h1>
+</header>
+
+<nav>
+<font size="5"><a href="#home">Home</a></font>
+<font size="5"><a href="#booking">Book Tickets</a></font>
+<font size="5"><a href="#pnr">PNR Status</a></font>
+<font size="5"><a href="#adminPanel">Bookings</a></font>
+</nav>
+
+<div class="banner">Welcome to Indian Railways - Travel Made Easy</div>
+
+<div class="main">
+  <!-- Left -->
+  <div>
+    <div class="card" id="booking">
+      <h2>Book Your Train Tickets</h2>
+      <form id="bookingForm">
+        <label>From Station:</label><input type="text" id="from" required>
+        <label>To Station:</label><input type="text" id="to" required>
+        <label>Journey Date:</label><input type="date" id="date" required>
+        <label>Class:</label>
+        <select id="class" required>
+          <option value="">-- Select --</option>
+          <option value="SL">Sleeper Class (SL)</option>
+          <option value="3AC">3-Tier AC (3AC)</option>
+          <option value="2AC">2- Tier AC (2AC)</option>
+          <option value="1AC">1- Tier AC (1AC)</option>
+          <option value="CC">AC Chair Car (CC)</option>
+          <option value="CC">Executive Chair Car (EC)</option>
+
+        </select>
+        <button type="submit">Search Trains</button>
+      </form>
+      <div class="result" id="bookingResult"></div>
+    </div>
+
+    <div class="card" id="passengerCard" style="display:none; margin-top:20px;">
+      <h2>Passenger Details</h2>
+      <form id="passengerForm">
+        <label>Number of Passengers:</label>
+        <input type="number" id="numPassengers" min="1" max="6" value="1" required>
+        <div id="passengerFields"></div>
+        <h3>Contact Information</h3>
+        <label>Email ID:</label><input type="email" id="email" required>
+        <label>Phone Number:</label><input type="tel" id="phone" pattern="[0-9]{10}" placeholder="10-digit number" required>
+        <button type="submit">Confirm Booking</button>
+      </form>
+      <div class="result" id="confirmResult"></div>
+    </div>
+
+    
+
+    <div class="card" id="pnr" style="margin-top:20px;">
+      <h2>Check PNR Status</h2>
+      <form id="pnrForm">
+        <label>Enter PNR Number:</label>
+        <input type="text" id="pnrNumber" maxlength="10" required>
+        <button type="submit">Check Status</button>
+      </form>
+      <div class="result" id="pnrResult"></div>
+    </div>
+
+     <section>
+  <h2>Train Running Status</h2>
+  <div id="mapContainer"></div>
+</section>
+<br>
+<br>
+
+    <div class="card" id="adminPanel" style="margin-top:20px;">
+      <h2>All Bookings</h2>
+      <button onclick="exportCSV()">⬇ Export CSV</button>
+      <table id="adminTable">
+        <tr>
+          <th>PNR</th><th>Train</th><th>Journey</th><th>Date</th>
+          <th>Class</th><th>Passengers</th><th>Email</th><th>Phone</th><th>Fare</th>
+        </tr>
+      </table>
+    </div>
+  </div>
+
+   
+
+  <!-- Right -->
+  <div class="card offers">
+    <h2>Special Offers</h2>
+    <ul>
+      <li>20% off on Bharat Gaurav Tourist Trains 🚂</li>
+      <li>Luxury Trains – Palace on Wheels booking open ✨</li>
+      <li>IRCTC Tourism Packages across India 🌍</li>
+      <li>Book Hotels & Flights with IRCTC 🏨✈</li>
+    </ul>
+  </div>
+</div>
+
+<footer>
+<p>&copy; 2025 IRCTC Demo. All Rights Reserved.</p>
+</footer>
+
+<script>
+const trains = [
+  { number:"12627", name:"Karnataka Express", dep:"07:30", arr:"20:15", duration:"12h 45m", fare:{SL:350,"3AC":950,"2AC":1350,"1AC":2250} },
+  { number:"12028", name:"Shatabdi Express", dep:"06:00", arr:"12:30", duration:"6h 30m", fare:{SL:0,"3AC":1100,"2AC":1600,"1AC":2400} },
+  { number:"12621", name:"Tamil Nadu Express", dep:"10:45", arr:"22:15", duration:"11h 30m", fare:{SL:400,"3AC":1000,"2AC":1450,"1AC":2500} },
+{ number:"12766", name:"Tirupati SF Express", dep:"06:45", arr:"06:25", duration:"23h 43m", fare:{SL:240,"3AC":615,"2AC":850,"1AC":1250} },
+  { number:"12786 ", name:"Kacheguda Express", dep:"14:55", arr:"05:40", duration:"14h 45m", fare:{SL:180,"3AC":560,"2AC":765,"1AC":1260} },
+  { number:"18464", name:"Prashanthi Express", dep:"13:40", arr:"18:50", duration:"5h 10m", fare:{SL:150,"3AC":515,"2AC":720,"1AC":1185} },
+  { number:"17308", name:"Basava Express", dep:"14:20", arr:"12:00", duration:"21h 40m", fare:{SL:500,"3AC":1340,"2AC":1915} },
+  { number:"11013", name:"LTT CBE Express", dep:"22:35", arr:"06:50", duration:"8h 15m", fare:{SL:180,"3AC":515,"2AC":720,"1AC":1185} },
+  { number:"11301", name:"Udyan Express", dep:"08:10", arr:"06:00", duration:"9h 50m", fare:{SL:180,"3AC":515,"2AC":720,"1AC":1185} },
+  { number:"20704", name:"KCG Vande Bharat", dep:"14:45", arr:"23:00", duration:"8h 15m", fare:{CC:690,"EC":1325} },
+  { number:"20703", name:"YPR Vande Bharat", dep:"05:45", arr:"14:00", duration:"8h 15m", fare:{CC:845,"EC":1465} },
+  { number:"11014", name:"CBE LTT Express", dep:"08:50", arr:"13:55", duration:"5h 05m", fare:{SL:180,"3AC":515,"2AC":720,"1AC":1185} },
+  { number:"12785", name:"Kacheguda AP SF Express", dep:"19:05", arr:"10:40", duration:"15h 35m", fare:{SL:180,"3AC":560,"2AC":765,"1AC":1260} },
+  { number:"17307", name:"Basava Express", dep:"13:25", arr:"11:10", duration:"21h 45m", fare:{SL:500,"3AC":1340,"2AC":1915} },
+  { number:"12194", name:"JBP YPR Express", dep:"06:50", arr:"13:30", duration:"1day 6h 40m", fare:{SL:680,"3AC":1770,"2AC":25200,"1AC":4260} },
+ { number:"12193", name:"YPR JBP Express", dep:"15:45", arr:"23:10", duration:"1day 7h 25m", fare:{SL:350,"3AC":950,"2AC":1350,"1AC":2250} },
+  { number:"22101", name:"LTT Madurai Express", dep:"13:15", arr:"18:35", duration:"6h 30m", fare:{SL:310,"3AC":800,"2AC":1110} },
+  { number:"16593", name:"SBC Nanded Express", dep:"23:22", arr:"23:05", duration:"23h 43m", fare:{SL:180,"3AC":515,"2AC":720} }
+
+];
+
+function getSeatStatus() {
+  const statuses = [ { text:"Available", class:"available" }, { text:"RAC 15", class:"rac" }, { text:"WL 32", class:"waiting" } ];
+  return statuses[Math.floor(Math.random()*statuses.length)];
+}
+
+document.getElementById("bookingForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  let from = document.getElementById("from").value;
+  let to = document.getElementById("to").value;
+  let date = document.getElementById("date").value;
+  let travelClass = document.getElementById("class").value;
+  let result = document.getElementById("bookingResult");
+  result.style.display = "block";
+
+  let table = `<b>Available Trains:</b><br>
+               <p>From: ${from} → To: ${to} | Date: ${date} | Class: ${travelClass}</p>
+               <table>
+                 <tr><th>No</th><th>Name</th><th>Dep</th><th>Arr</th><th>Duration</th><th>Fare</th><th>Status</th><th>Action</th></tr>`;
+  trains.forEach(train => {
+    let fare = train.fare[travelClass] || "N/A";
+    if(fare !== "N/A"){ 
+      let seatStatus = getSeatStatus();
+      table += `<tr>
+        <td>${train.number}</td><td>${train.name}</td><td>${train.dep}</td><td>${train.arr}</td><td>${train.duration}</td>
+        <td>₹${fare}</td><td class="${seatStatus.class}">${seatStatus.text}</td>
+        <td><button onclick="openPassengerForm('${train.number}','${train.name}','${from}','${to}','${date}','${travelClass}',${fare},'${train.dep}','${train.arr}')">Book Now</button></td>
+      </tr>`;
+    }
+  });
+  table += `</table>`;
+  result.innerHTML = table;
+});
+
+function openPassengerForm(trainNo, trainName, from, to, date, travelClass, fare, dep, arr) {
+  document.getElementById("passengerCard").style.display = "block";
+  const form = document.getElementById("passengerForm");
+  form.dataset.trainNo=trainNo; form.dataset.trainName=trainName; form.dataset.from=from; form.dataset.to=to;
+  form.dataset.date=date; form.dataset.class=travelClass; form.dataset.fare=fare;
+  form.dataset.dep = dep; form.dataset.arr = arr;
+  generatePassengerFields(1);
+  document.getElementById("confirmResult").style.display="none";
+}
+
+function generatePassengerFields(count) {
+  let container = document.getElementById("passengerFields");
+  container.innerHTML = "";
+  for(let i=1;i<=count;i++){
+    container.innerHTML+=`<h3>Passenger ${i}</h3>
+    <label>Name:</label><input type="text" name="name${i}" required>
+    <label>Age:</label><input type="number" name="age${i}" min="1" required>
+    <label>Gender:</label><select name="gender${i}" required><option value="">--Select--</option><option>Male</option><option>Female</option><option>Other</option></select><hr>`;
+  }
+}
+document.getElementById("numPassengers").addEventListener("input",function(){generatePassengerFields(this.value);});
+
+document.getElementById("passengerForm").addEventListener("submit",function(e){
+  e.preventDefault();
+  let trainNo=this.dataset.trainNo, trainName=this.dataset.trainName, from=this.dataset.from, to=this.dataset.to, date=this.dataset.date,
+      travelClass=this.dataset.class, fare=this.dataset.fare, dep=this.dataset.dep, arr=this.dataset.arr;
+  let num=parseInt(document.getElementById("numPassengers").value);
+  let email=document.getElementById("email").value.trim(), phone=document.getElementById("phone").value.trim();
+  if(!/^[0-9]{10}$/.test(phone)){alert("Phone must be 10 digits."); return;}
+  let totalFare=fare*num;
+  let passengerRows="";
+  const berths=["Lower","Middle","Upper","Side Lower","Side Upper","Seater"];
+  for(let i=1;i<=num;i++){
+    let name=this[`name${i}`].value.trim(), age=this[`age${i}`].value.trim(), gender=this[`gender${i}`].value;
+    let coach=(travelClass==="SL"?"S":travelClass==="3AC"?"B":travelClass==="2AC"?"A":"H")+Math.ceil(Math.random()*5);
+    let seat=Math.floor(Math.random()*72)+1;
+    let berth=berths[Math.floor(Math.random()*berths.length)];
+    passengerRows+=`<tr><td>${i}</td><td>${name}</td><td>${age}</td><td>${gender}</td><td>${coach}</td><td>${seat}</td><td>${berth}</td></tr>`;
+  }
+  let pnr=Math.floor(1000000000+Math.random()*9000000000);
+
+  document.getElementById("confirmResult").style.display="block";
+  document.getElementById("confirmResult").innerHTML=`<div id="ticket">
+    <img src="photo.jpg" style="display:block;margin:auto;height:50px;">
+    <h3>IRCTC e-Ticket (Demo)</h3>
+    <table>
+      <tr><th>PNR</th><td>${pnr}</td></tr>
+      <tr><th>Train</th><td>${trainNo} - ${trainName}</td></tr>
+      <tr><th>Journey</th><td>${from} → ${to}</td></tr>
+      <tr><th>Departure</th><td>${dep}</td></tr>
+      <tr><th>Arrival</th><td>${arr}</td></tr>
+      <tr><th>Date</th><td>${date}</td></tr>
+      <tr><th>Class</th><td>${travelClass}</td></tr>
+      <tr><th>Total Fare</th><td>₹${totalFare}</td></tr>
+    </table>
+    <h4>Passenger Details</h4>
+    <table><tr><th>SLNO</th><th>Name</th><th>Age</th><th>Gender</th><th>Coach</th><th>Seat</th><th>Berth</th></tr>${passengerRows}</table>
+    <h4>Contact</h4>
+    <table><tr><th>Email</th><td>${email}</td></tr><tr><th>Phone</th><td>${phone}</td></tr></table>
+  </div>
+  <div class="ticket-actions">
+    <button onclick="printTicket()">🖨 Print Ticket</button>
+    <button onclick="downloadPDF()">⬇ Download PDF</button>
+    <button onclick="downloadPNG()">🖼 Download PNG</button>
+  </div>`;
+
+
+  // Save booking for admin
+  let booking={pnr, train:`${trainNo}-${trainName}`, journey:`${from} → ${to}`, date, travelClass, passengers:num, email, phone, totalFare, dep, arr};
+  let bookings=JSON.parse(localStorage.getItem("bookings"))||[];
+  bookings.push(booking);
+  localStorage.setItem("bookings",JSON.stringify(bookings));
+  loadAdminBookings();
+});
+
+function printTicket() {
+  let ticketContent = document.getElementById("ticket").innerHTML;
+  let win = window.open("","", "width=800,height=600");
+  win.document.write("<html><head><title>IRCTC Ticket</title><style>table{width:100%;border-collapse:collapse;} th,td{border:1px solid #000;padding:8px;text-align:left;} h3{text-align:center;}</style></head><body>");
+  win.document.write(ticketContent);
+  win.document.write("</body></html>");
+  win.document.close(); win.focus(); win.print(); win.close();
+}
+async function downloadPDF() {
+  const { jsPDF } = window.jspdf;
+  let doc = new jsPDF();
+  await doc.html(document.getElementById("ticket"), {callback: function(d){d.save("IRCTC_Ticket.pdf");}, x:10, y:10, width:190});
+}
+function downloadPNG() {
+  html2canvas(document.getElementById("ticket")).then(canvas=>{
+    let link=document.createElement("a"); link.download="IRCTC_Ticket.png"; link.href=canvas.toDataURL("image/png"); link.click();
+  });
+}
+
+document.getElementById("pnrForm").addEventListener("submit",function(e){
+  e.preventDefault();
+  let pnr=document.getElementById("pnrNumber").value;
+  let result=document.getElementById("pnrResult");
+  result.style.display="block";
+  result.innerHTML=`PNR: ${pnr}<br>Status: <b>Confirmed</b> (Demo Only)`;
+});
+
+function loadAdminBookings() {
+  let bookings=JSON.parse(localStorage.getItem("bookings"))||[];
+  let table=document.getElementById("adminTable");
+  table.innerHTML=`<tr><th>PNR</th><th>Train</th><th>Journey</th><th>Date</th><th>Class</th><th>Passengers</th><th>Email</th><th>Phone</th><th>Fare</th><th>Dep</th><th>Arr</th></tr>`;
+  bookings.forEach(b=>{
+    table.innerHTML+=`<tr><td>${b.pnr}</td><td>${b.train}</td><td>${b.journey}</td><td>${b.date}</td><td>${b.travelClass}</td><td>${b.passengers}</td><td>${b.email}</td><td>${b.phone}</td><td>₹${b.totalFare}</td><td>${b.dep}</td><td>${b.arr}</td></tr>`;
+  });
+}
+
+function exportCSV() {
+  let bookings=JSON.parse(localStorage.getItem("bookings"))||[];
+  if(bookings.length===0){alert("No bookings!"); return;}
+  let csv="PNR,Train,Journey,Date,Class,Passengers,Email,Phone,Fare,Dep,Arr\n";
+  bookings.forEach(b=>{
+    csv+=`${b.pnr},${b.train},${b.journey},${b.date},${b.travelClass},${b.passengers},${b.email},${b.phone},${b.totalFare},${b.dep},${b.arr}\n`;
+  });
+  let blob=new Blob([csv],{type:"text/csv"});
+  let link=document.createElement("a");
+  link.href=URL.createObjectURL(blob); link.download="Bookings.csv"; link.click();
+}
+
+window.onload=loadAdminBookings;
+
+
+window.onload=()=>{loadAdminBookings(); updateTrainMap(["KSR Bangalore","Anantapur","Guntakal Jn","Kurnool","Kacheguda", "Nagpur", "Itarsi", "Jabalpur"]);};
+
+function updateTrainMap(route){
+  let map=document.getElementById("mapContainer"); map.innerHTML="";
+  route.forEach((station,i)=>{let s=document.createElement("div"); s.className="station"; let label=document.createElement("div"); label.className="station-label"; label.innerText=station; s.appendChild(label); map.appendChild(s); if(i<route.length-1){let line=document.createElement("div"); line.className="route"; map.appendChild(line);} });
+  let stations=document.querySelectorAll("#mapContainer .station"); let index=0;
+  setInterval(()=>{stations.forEach((s,i)=>{s.style.background=(i===index)?"green":"#ccc";}); index=(index+1)%stations.length;},2000);
+}
+
+</script>
+</body>
+</html>

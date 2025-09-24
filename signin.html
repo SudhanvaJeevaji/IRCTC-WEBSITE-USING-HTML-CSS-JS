@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Create Account - IRCTC</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 40px;
+      font-family: 'Sitka Small', serif;
+
+      /* IRCTC train background with gradient */
+      background: 
+        linear-gradient(rgba(0, 51, 102, 0.7), rgba(0, 51, 102, 0.7)),
+        url("https://upload.wikimedia.org/wikipedia/commons/5/5d/Indian_Railways_train.jpg") no-repeat center center fixed;
+      background-size: cover;
+      color: #333;
+      position: relative;
+      min-height: 100vh;
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      width: 120px;
+      height: 120px;
+      background: url("https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/Indian_Railways.svg/1200px-Indian_Railways.svg.png") no-repeat center center;
+      background-size: contain;
+      opacity: 0.15;
+      pointer-events: none;
+    }
+
+    h1 {
+      text-align: center;
+      color: #FFD700;
+      font-size: 48px;
+      margin-bottom: 30px;
+      text-shadow: 2px 2px 6px black;
+    }
+
+    form {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 30px;
+      background-color: rgba(255, 255, 255, 0.95);
+      border-radius: 10px;
+      box-shadow: 0 0 20px rgba(0,0,0,0.4);
+    }
+
+    .form-logo {
+      width: 100px;
+      display: block;
+      margin: 0 auto 15px;
+    }
+
+    h2 {
+      text-align: center;
+      color: maroon;
+      font-size: 32px;
+      margin-bottom: 20px;
+    }
+
+    label, input, select {
+      display: block;
+      width: 100%;
+      margin-bottom: 15px;
+      font-size: 16px;
+    }
+
+    input, select {
+      padding: 10px;
+      border: 1px solid #aaa;
+      border-radius: 5px;
+    }
+
+    .center {
+      text-align: center;
+    }
+
+    input[type="submit"] {
+      padding: 10px 20px;
+      font-size: 16px;
+      background-color: #00509e;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+
+    input[type="submit"]:hover {
+      background-color: #003366;
+    }
+
+    .links {
+      text-align: center;
+      margin-top: 20px;
+    }
+
+    .links a {
+      color: #003366;
+      text-decoration: underline;
+      font-size: 14px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>IRCTC Registration</h1>
+
+  <form method="post" action="irctcsignin.php">
+    <img src="photo.jpg" alt="IRCTC Logo" class="form-logo">
+
+    <h2>Create New Account</h2>
+
+    <label for="fullname">Full Name:</label>
+    <input type="text" id="fullname" name="fullname" placeholder="Enter your full name" required>
+
+    <label for="email">Email Address:</label>
+    <input type="email" id="email" name="email" placeholder="Enter your email" required>
+
+    <label for="phone">Phone Number:</label>
+    <input type="tel" id="phone" name="phone" placeholder="10-digit mobile number" pattern="[0-9]{10}" required>
+
+    <label for="password">Create Password:</label>
+    <input type="password" id="password" name="password" placeholder="Enter password" required>
+
+    <label for="confirm">Confirm Password:</label>
+    <input type="password" id="confirm" name="confirm" placeholder="Re-enter password" required>
+
+    <label for="gender">Gender:</label>
+    <select id="gender" name="gender" required>
+      <option value="">--Select--</option>
+      <option>Male</option>
+      <option>Female</option>
+      <option>Other</option>
+    </select>
+
+    <div class="center">
+      <input type="submit" name="sb" value="Create Account">
+    </div>
+
+    <div class="links">
+      <p>Already have an account? <a href="#">Sign In</a></p>
+    </div>
+  </form>
+
+</body>
+</html>

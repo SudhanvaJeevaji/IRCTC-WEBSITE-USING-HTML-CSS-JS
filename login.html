@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>IRCTC - Sign In</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 40px;
+      font-family: 'Sitka Small', serif;
+
+      /* IRCTC train background with gradient */
+      background: 
+        linear-gradient(rgba(0, 51, 102, 0.7), rgba(0, 51, 102, 0.7)),
+        url("https://upload.wikimedia.org/wikipedia/commons/5/5d/Indian_Railways_train.jpg") no-repeat center center fixed;
+      background-size: cover;
+      color: #333;
+      position: relative;
+      min-height: 100vh;
+    }
+
+    /* IRCTC logo watermark bottom-right */
+    body::after {
+      content: "";
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      width: 120px;
+      height: 120px;
+      background: url("https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/Indian_Railways.svg/1200px-Indian_Railways.svg.png") no-repeat center center;
+      background-size: contain;
+      opacity: 0.15;
+      pointer-events: none;
+    }
+
+    h1 {
+      text-align: center;
+      color: #FFD700;
+      font-size: 48px;
+      margin-bottom: 30px;
+      text-shadow: 2px 2px 6px black;
+    }
+
+    form {
+      max-width: 500px;
+      margin: 0 auto;
+      padding: 30px;
+      background-color: rgba(255, 255, 255, 0.95);
+      border-radius: 10px;
+      box-shadow: 0 0 20px rgba(0,0,0,0.4);
+      text-align: center;
+    }
+
+    /* Top IRCTC logo */
+    .form-logo {
+      width: 100px;
+      margin-bottom: 15px;
+    }
+
+    h2 {
+      color: maroon;
+      font-size: 32px;
+      margin-bottom: 20px;
+    }
+
+    label, input[type="text"], input[type="password"] {
+      display: block;
+      width: 100%;
+      margin-bottom: 15px;
+      font-size: 16px;
+      text-align: left;
+    }
+
+    input[type="checkbox"] {
+      margin-right: 10px;
+      margin-bottom: 20px;
+    }
+
+    .checkbox {
+      display: flex;
+      align-items: center;
+      font-size: 16px;
+      margin-bottom: 20px;
+    }
+
+    .center {
+      text-align: center;
+    }
+
+    input[type="submit"] {
+      padding: 10px 20px;
+      font-size: 16px;
+      background-color: maroon;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: background 0.3s ease-in-out;
+    }
+
+    input[type="submit"]:hover {
+      background-color: #800000;
+    }
+
+    .links {
+      margin-top: 20px;
+      text-align: center;
+    }
+
+    .links a {
+      display: block;
+      margin-bottom: 8px;
+      color: #003366;
+      text-decoration: underline;
+      font-size: 14px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>IRCTC Sign In</h1>
+
+  <form method="post" action="login.php">
+    <!-- IRCTC logo at top of form -->
+    <img src="photo.jpg" alt="IRCTC Logo" class="form-logo">
+
+    <h2>Login to Your Account</h2>
+    
+    <label for="email">Email Address:</label>
+    <input type="text" id="email" name="email" placeholder="Enter your email" required>
+
+    <label for="password">Password:</label>
+    <input type="password" id="password" name="password" placeholder="Enter your password" required>
+
+    <div class="checkbox">
+      <input type="checkbox" id="remember" name="remember" value="yes">
+      <label for="remember">Remember Me</label>
+    </div>
+
+    <div class="center">
+      <input type="submit" name="sb" value="Login In">
+    </div>
+
+    <div class="links">
+      <a href="#">Forgot Password</a>
+      <a href="#">Activate Online Account</a>
+    </div>
+</form>
+
+</body>
+</html>

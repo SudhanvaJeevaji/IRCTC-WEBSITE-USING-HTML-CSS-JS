@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>IRCTC - Ticket Cancellation (Demo)</title>
+<link rel="preconnect" href="https://fonts.gstatic.com">
+<style>
+  :root{
+    --navy:#003366; --blue:#00509e; --maroon:#800000; --muted:#f4f6f9;
+  }
+  body{
+    margin:0; font-family: Inter, "Segoe UI", Arial, sans-serif; background:var(--muted); color:#222;
+  }
+  header{background:linear-gradient(90deg,var(--navy),var(--blue)); color:#fff; padding:14px 20px; display:flex;align-items:center;gap:12px;}
+  header img{height:42px}
+  header h1{font-size:20px;margin:0}
+  .container{max-width:1500px;margin:20px auto;padding:0 16px}
+  .grid{display:grid;grid-template-columns:1fr 360px;gap:18px}
+  .card{background:#fff;border-radius:10px;padding:16px;box-shadow:0 6px 18px rgba(0,0,0,0.08);}
+  h2{margin:0 0 12px 0;color:var(--navy)}
+  table{width:90%;border-collapse:collapse}
+  th,td{border:1px solid #e6eef8;padding:10px;text-align:left;font-size:14px}
+  th{background:var(--blue);color:#fff}
+  .status-active{color:green;font-weight:600}
+  .status-cancel{color:#c03;font-weight:700}
+  button, .btn{padding:8px 12px;border-radius:6px;border:none;background:var(--blue);color:#fff;cursor:pointer}
+  button.ghost{background:transparent;color:var(--blue);border:1px solid var(--blue)}
+  .small{padding:6px 8px;font-size:13px}
+  .muted{color:#666;font-size:13px}
+  .controls{display:flex;gap:8px;align-items:center}
+  input[type="text"]{padding:8px;border-radius:6px;border:1px solid #d0d7e6;width:100%}
+  .right{display:flex;gap:8px;align-items:center;justify-content:flex-end}
+  .note{font-size:13px;color:#444;background:#f7fbff;padding:10px;border-radius:6px;border:1px solid #e1eef9;margin-top:12px}
+  /* modal */
+  .modal-back{position:fixed;inset:0;background:rgba(0,0,0,0.45);display:none;align-items:center;justify-content:center;z-index:40}
+  .modal{background:#fff;padding:18px;border-radius:10px;max-width:520px;width:100%;box-shadow:0 12px 30px rgba(0,0,0,0.25)}
+  .modal h3{margin:0 0 8px 0}
+  .modal .row{display:flex;gap:8px;margin:8px 0}
+  .receipt{background:#fafafa;padding:10px;border-radius:8px;border:1px dashed #e0e7ef}
+  .danger{background:#ffecec;color:#900;padding:8px;border-radius:6px}
+  footer{max-width:1100px;margin:22px auto;color:#444;font-size:13px;text-align:center}
+  @media(max-width:900px){ .grid{grid-template-columns:1fr} .right{justify-content:flex-start} }
+</style>
+</head>
+<body>
+
+<header>
+  <img src="photo.jpg" alt="IRCTC">
+  <h1>IRCTC — Ticket Cancellation (Demo)</h1>
+</header>
+
+<div class="container">
+  <div class="grid">
+    <!-- left: bookings table -->
+    <div class="card">
+      <h2>All Bookings</h2>
+      <div class="muted">Bookings are stored locally for demo purposes. Use PNR cancel on the right or Cancel buttons below.</div>
+
+      <div style="overflow:auto;margin-top:12px">
+        <table id="bookingsTable">
+          <thead>
+            <tr>
+              <th>PNR</th><th>Journey</th><th>Date</th><th>Class</th><th>Passengers</th><th>Fare</th><th>Status</th><th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="bookingsBody">
+            <!-- filled by JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        Tip: To test quickly, you can add demo bookings using browser console:
+        <pre style="margin:6px 0;background:#fff;padding:6px;border-radius:6px">localStorage.setItem('bookings', JSON.stringify([{pnr: '1234567890', trainNo:'12627', trainName:'Karnataka Express', 
+          <br>from:'City A', to:'City B', date:'2025-12-31', dep:'07:30', arr:'20:15', travelClass:'3AC', passengers:2,
+          <br> names:'Alice,Bob', email:'a@ex.com', phone:'9999999999', totalFare:1900, status:'Active'}])); location.reload();</pre>
+      </div>
+    </div>
+
+    <!-- right: cancel by PNR -->
+    <div class="card">
+      <h2>Cancel by PNR</h2>
+      <div style="margin-bottom:8px">Enter the PNR to lookup and cancel the booking.</div>
+      <div style="display:flex;gap:8px;margin-bottom:10px">
+        <input id="pnrLookup" type="text" placeholder="Enter PNR (10 digits)" />
+        <button id="lookupBtn" class="small">Lookup</button>
+      </div>
+      <div id="pnrResult"></div>
+
+      <hr style="margin:12px 0">
+
+      <h3 style="margin:6px 0 8px 0">Cancellation Policy (Demo)</h3>
+      <div class="receipt">
+        <div><strong>&#9679; &gt;= 48 hrs before journey: 90% refund</strong></div>
+        <div>&#9679; 24–48 hrs: 75% refund</div>
+        <div>&#9679; &lt;24 hrs: 50% refund</div>
+        <div>&#9679; After journey start: No refund</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- modal: confirm cancel -->
+<div id="cancelModal" class="modal-back" role="dialog" aria-hidden="true">
+  <div class="modal" role="document">
+    <h3>Confirm Cancellation</h3>
+    <div id="modalBody">
+      <!-- filled by JS -->
+    </div>
+    <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end">
+      <button id="modalClose" class="ghost small">Close</button>
+      <button id="modalConfirm" class="small">Confirm Cancel</button>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div>Demo system — Bookings stored in browser <code>localStorage</code>. Not connected to real IRCTC.</div>
+</footer>
+
+<!-- jsPDF for receipt generation -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<script>
+/*
+  Ticket Cancellation Demo
+  - bookings stored in localStorage under "bookings" (array of booking objects)
+  - booking object expected fields:
+    pnr, trainNo, trainName, from, to, date (YYYY-MM-DD), dep (HH:mm), arr (HH:mm),
+    travelClass, passengers, names (comma separated), email, phone, totalFare, status
+*/
+
+const BOOKINGS_KEY = 'bookings';
+
+// Utility: load bookings array
+function loadBookings(){
+  try {
+    const raw = localStorage.getItem(BOOKINGS_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch(e) { return []; }
+}
+
+// Utility: save bookings array
+function saveBookings(arr){
+  localStorage.setItem(BOOKINGS_KEY, JSON.stringify(arr));
+  renderBookingsTable();
+}
+
+// Render bookings table
+function renderBookingsTable(){
+  const tbody = document.getElementById('bookingsBody');
+  const bookings = loadBookings();
+  tbody.innerHTML = '';
+  if(bookings.length === 0){
+    tbody.innerHTML = '<tr><td colspan="9" class="muted">No bookings found in localStorage.</td></tr>';
+    return;
+  }
+  bookings.forEach((b, idx) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${b.pnr || ''}</td>
+      
+      <td>${(b.from||'')} → ${(b.to||'')}</td>
+      <td>${(b.date||'')}</td>
+      <td>${(b.travelClass||'')}</td>
+      <td>${(b.passengers||1)}</td>
+      <td>₹${(b.totalFare!=null?b.totalFare: 'N/A')}</td>
+      <td>${b.status === 'Cancelled' ? '<span class="status-cancel">Cancelled</span>' : '<span class="status-active">Active</span>'}</td>
+      <td>
+        ${b.status === 'Cancelled' ? `<button class="ghost small" onclick="viewCancellation('${b.pnr}')">View</button>` :
+          `<button class="small" onclick="openCancelModal(${idx})">Cancel</button>`}
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+// Open modal to confirm cancellation for booking index
+function openCancelModal(index){
+  const bookings = loadBookings();
+  const b = bookings[index];
+  if(!b){ alert('Booking not found'); return; }
+
+  const modal = document.getElementById('cancelModal');
+  const body = document.getElementById('modalBody');
+
+  // compute refund and policy message
+  const policy = computeRefund(b);
+  const refundText = (policy.refundAmount > 0) ? `Refund amount: ₹${policy.refundAmount.toFixed(2)} (${policy.refundPercent}%)` : `<span class="danger">No refund allowed (journey passed)</span>`;
+
+  body.innerHTML = `
+    <div><strong>PNR:</strong> ${b.pnr || '—'}</div>
+    
+    <div><strong>Date:</strong> ${b.date || ''} &nbsp; <strong>Dep:</strong> ${b.dep||''}</div>
+    <div style="margin-top:8px"><strong>Fare paid:</strong> ₹${b.totalFare!=null?b.totalFare.toFixed(2):'0.00'}</div>
+    <div style="margin-top:8px">${refundText}</div>
+    <div style="margin-top:12px" class="note">Cancellation will mark this booking <strong>Cancelled</strong> and create a refund receipt you can download.</div>
+  `;
+
+  modal.style.display = 'flex';
+  modal.dataset.idx = index;
+  // wire confirm button
+  document.getElementById('modalConfirm').onclick = () => confirmCancellation(index);
+  document.getElementById('modalClose').onclick = closeModal;
+}
+
+// Close modal
+function closeModal(){ document.getElementById('cancelModal').style.display = 'none'; }
+
+// Compute refund & reason based on booking date/time
+function computeRefund(booking){
+  // parse booking date + dep time into Date object (local)
+  let journeyStr = booking.date; // expected YYYY-MM-DD
+  if(!journeyStr){ return {refundPercent:0, refundAmount:0, reason:'No date available'}; }
+  let dep = booking.dep || '00:00';
+  // Make a Date object local timezone
+  const [y,m,d] = journeyStr.split('-').map(Number);
+  const [hh,mm] = dep.split(':').map(s => Number(s||0));
+  const journeyDate = new Date(y, m-1, d, hh, mm, 0, 0);
+  const now = new Date();
+  const diffMs = journeyDate - now; // future -> positive
+
+  let refundPercent = 0;
+  if(diffMs <= 0){
+    refundPercent = 0; // journey passed
+  } else {
+    const hrs = diffMs / (1000*60*60);
+    if(hrs >= 48) refundPercent = 90;
+    else if(hrs >= 24) refundPercent = 75;
+    else refundPercent = 50;
+  }
+  const refundAmount = booking.totalFare ? (booking.totalFare * refundPercent / 100) : 0;
+  return {refundPercent, refundAmount, diffMs};
+}
+
+// Perform cancellation: update booking, save, generate receipt
+function confirmCancellation(index){
+  const bookings = loadBookings();
+  const b = bookings[index];
+  if(!b) { alert('Booking not found'); closeModal(); return; }
+
+  const policy = computeRefund(b);
+  const refundAmount = policy.refundAmount;
+  const refundPercent = policy.refundPercent;
+
+  // update booking
+  b.status = 'Cancelled';
+  b.cancelledAt = (new Date()).toISOString();
+  b.refundAmount = Number(refundAmount.toFixed(2));
+  b.refundPercent = refundPercent;
+  bookings[index] = b;
+  saveBookings(bookings);
+  closeModal();
+
+  // show a simple confirmation and link to download receipt (PDF)
+  setTimeout(()=>{ alert(`Booking ${b.pnr || ''} cancelled.\nRefund: ₹${b.refundAmount.toFixed(2)} (${b.refundPercent}%)`); }, 50);
+  renderBookingsTable();
+  // automatically generate PDF receipt
+  generateReceiptPDF(b);
+}
+
+// Lookup by PNR and show option to cancel
+document.getElementById('lookupBtn').addEventListener('click', ()=>{
+  const pnr = (document.getElementById('pnrLookup').value||'').trim();
+  if(!pnr){ alert('Enter a PNR'); return; }
+  const bookings = loadBookings();
+  const b = bookings.find(x => String(x.pnr) === String(pnr));
+  const resultDiv = document.getElementById('pnrResult');
+  resultDiv.innerHTML = '';
+  if(!b){
+    resultDiv.innerHTML = `<div class="note">PNR <strong>${pnr}</strong> not found.</div>`;
+    return;
+  }
+  // show booking and cancel button (if active)
+  const statusHtml = b.status === 'Cancelled' ? `<div class="danger">Already cancelled on ${b.cancelledAt ? new Date(b.cancelledAt).toLocaleString() : ''}</div>` : `<button id="cancelPNRBtn" class="small">Cancel Booking</button>`;
+  resultDiv.innerHTML = `
+    <div style="padding:8px;border:1px solid #e1eef9;border-radius:8px">
+      <div><strong>PNR:</strong> ${b.pnr}</div>
+      
+      <div><strong>Date:</strong> ${b.date || ''} &nbsp; <strong>Dep:</strong> ${b.dep || ''}</div>
+      <div style="margin-top:8px"><strong>Fare:</strong> ₹${b.totalFare || 0}</div>
+      <div style="margin-top:10px">${statusHtml}</div>
+    </div>
+  `;
+  if(b.status !== 'Cancelled'){
+    document.getElementById('cancelPNRBtn').addEventListener('click', ()=>{
+      // open modal for this booking
+      const idx = bookings.findIndex(x => String(x.pnr) === String(pnr));
+      if(idx>=0) openCancelModal(idx);
+    });
+  }
+});
+
+// Allow viewing the cancellation info (for cancelled bookings)
+function viewCancellation(pnr){
+  const bookings = loadBookings();
+  const b = bookings.find(x => String(x.pnr) === String(pnr));
+  if(!b){ alert('Booking not found'); return; }
+  if(b.status !== 'Cancelled'){ alert('Booking is not cancelled'); return; }
+  const msg = `PNR: ${b.pnr}\nCancelled At: ${b.cancelledAt}\nRefund: ₹${(b.refundAmount||0).toFixed(2)} (${b.refundPercent||0}%)`;
+  alert(msg);
+  generateReceiptPDF(b);
+}
+
+// Generate a simple PDF receipt using jsPDF
+async function generateReceiptPDF(booking){
+  if(!booking) return;
+  try {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+    doc.setFontSize(14);
+    doc.text('IRCTC - Cancellation Receipt (Demo)', 14, 18);
+    doc.setFontSize(10);
+    doc.text(`PNR: ${booking.pnr || ''}`, 14, 30);
+    
+    doc.text(`Journey: ${booking.from || ''} → ${booking.to || ''}`, 14, 42);
+    doc.text(`Train: ${booking.trainNo || ''} ${booking.trainName? '- ' + booking.trainName : ''}`, 14, 36);
+    doc.text(`Date: ${booking.date || ''}  Dep: ${booking.dep || ''}`, 14, 48);
+    doc.text(`Passenger(s): ${booking.names || ''}  (Count: ${booking.passengers || 1})`, 14, 54);
+    doc.text(`Fare paid: ₹${booking.totalFare != null ? booking.totalFare.toFixed(2) : '0.00'}`, 14, 60);
+    doc.text(`Cancelled At: ${booking.cancelledAt ? new Date(booking.cancelledAt).toLocaleString() : ''}`, 14, 66);
+    doc.text(`Refund Amount: ₹${booking.refundAmount != null ? booking.refundAmount.toFixed(2) : '0.00'} (${booking.refundPercent || 0}%)`, 14, 72);
+    doc.text(`Contact Email: ${booking.email || ''}`, 14, 82);
+    doc.text(`Contact Phone: ${booking.phone || ''}`, 14, 88);
+    doc.setFontSize(9);
+    doc.text('This is a demo receipt generated by the IRCTC demo cancellation system. Not an official receipt.', 14, 140);
+    const fileName = `Cancellation_Receipt_${booking.pnr||Date.now()}.pdf`;
+    doc.save(fileName);
+  } catch(e){
+    console.error(e);
+    alert('Could not generate PDF (jsPDF missing).');
+  }
+}
+
+// Initialize: demo seed if none present (for convenience)
+(function seedDemo(){
+  const existing = loadBookings();
+  if(existing.length === 0){
+    const demo = [
+      { pnr:'1001001001', trainNo:'12627', trainName:'Karnataka Express', from:'Bengaluru', to:'New Delhi', date: getFutureDate(3), dep:'07:30', arr:'20:15', travelClass:'3AC', passengers:2, names:'Alice,Bob', email:'alice@example.com', phone:'9876543210', totalFare:1900, status:'Active' },
+      { pnr:'2002002002', trainNo:'12028', trainName:'Shatabdi Express', from:'City X', to:'City Y', date: getFutureDate(1), dep:'06:00', arr:'12:30', travelClass:'CC', passengers:1, names:'Charlie', email:'charlie@ex.com', phone:'9123456780', totalFare:690, status:'Active' }
+    ];
+    saveBookings(demo);
+  } else {
+    renderBookingsTable();
+  }
+})();
+
+function getFutureDate(daysAhead){
+  const d = new Date();
+  d.setDate(d.getDate() + daysAhead);
+  const y = d.getFullYear(), m = String(d.getMonth()+1).padStart(2,'0'), day = String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+}
+
+// wire modal close on background click
+document.getElementById('cancelModal').addEventListener('click', (e)=>{
+  if(e.target.id === 'cancelModal') closeModal();
+});
+
+// Expose some functions to global scope for inline buttons
+window.openCancelModal = openCancelModal;
+window.viewCancellation = viewCancellation;
+
+</script>
+</body>
+</html>
